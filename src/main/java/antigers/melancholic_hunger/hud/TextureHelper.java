@@ -2,11 +2,14 @@ package antigers.melancholic_hunger.hud;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.FallbackResourceManager;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -88,11 +91,35 @@ public class TextureHelper {
         }
     }
 
+    private static class DynamicTextureProvider extends TextureProvider2d {
+        TextureContents texture;
+
+        public DynamicTextureProvider(NativeImage image) {
+            this.texture = new TextureContents(image, null);
+        }
+
+        @Override
+        public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) {
+            // instead of loading the texture from the resource manager, we just return the texture we already have
+            if (texture.image().isClosed()) {
+                return missingState();
+            }
+            return texture;
+        }
+
+        @Override
+        public void releaseTexture(TextureResources texture) {
+            super.releaseTexture(texture);
+            this.texture.close();
+        }
+    }
+
     private void generateHeartTexture(
             Identifier inputTexture, Identifier outputTexture, boolean overwriteWithWhite, ImagePixelColorChecker checker
     ) throws IOException {
         Optional<Resource> heartResource = minecraft.getResourceManager().getResource(inputTexture);
-        try (InputStream stream = heartResource.orElseThrow().open(); NativeImage image = NativeImage.read(stream)) {
+        try (InputStream stream = heartResource.orElseThrow().open()) {
+            NativeImage image = NativeImage.read(stream);
             for (int y = 0; y < image.getHeight(); y++) {
                 for (int x = 0; x < image.getWidth(); x++) {
                     int argb = image.getPixel(x, y);
@@ -108,8 +135,8 @@ public class TextureHelper {
                 }
             }
             // Register the newly created texture into the texture manager
-            DynamicTexture dynamicTexture = new DynamicTexture(outputTexture::toString, image);
-            minecraft.getTextureManager().register(outputTexture, dynamicTexture);
+            DynamicTextureProvider provider = new DynamicTextureProvider(image);
+            minecraft.getTextureManager().registerProvider(outputTexture, provider);
         }
     }
 

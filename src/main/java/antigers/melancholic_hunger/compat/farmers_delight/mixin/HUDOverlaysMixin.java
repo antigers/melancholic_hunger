@@ -5,9 +5,9 @@ import antigers.melancholic_hunger.hud.DrawHudContext;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.food.FoodData;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +24,7 @@ public class HUDOverlaysMixin {
             )
     )
     private static void melancholic_hunger$drawComfortOverlay(
-            GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier atlas, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> original
+            GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier atlas, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> original
     ) {
         DrawHudContext drawHudContext = (DrawHudContext) graphics;
         y = drawHudContext.getHelper().addShakingIfNeeded(drawHudContext.getHealthBarY());

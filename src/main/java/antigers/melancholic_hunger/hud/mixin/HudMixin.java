@@ -11,17 +11,15 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.util.Pair;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.contextualbar.ExperienceBar;
 import net.minecraft.client.gui.screens.inventory.*;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.waypoints.ClientWaypointManager;
 import net.minecraft.data.AtlasIds;
@@ -67,7 +65,7 @@ public abstract class HudMixin implements ExperienceHudRenderer {
 
     @Shadow
     @Final
-    private RandomSource random;
+    private RandomSource healthExtractionRandom;
     @Shadow
     @Final
     private static Identifier ARMOR_EMPTY_SPRITE;
@@ -195,11 +193,11 @@ public abstract class HudMixin implements ExperienceHudRenderer {
         int color = ARGB.color(alpha, CommonColors.WHITE);
         int progressWidth = (int) (clientPlayerEntity.experienceProgress * 183.0F);
         graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_BACKGROUND_TEXTURE, x, y, 182, 5, color
+                GuiPipeline.TEXTURED, EXPERIENCE_BAR_BACKGROUND_TEXTURE, x, y, 182, 5, color
         );
         if (progressWidth > 0) {
             graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_PROGRESS_TEXTURE, 182, 5, 0, 0,
+                    GuiPipeline.TEXTURED, EXPERIENCE_BAR_PROGRESS_TEXTURE, 182, 5, 0, 0,
                     x, y, progressWidth, 5, color
             );
         }
@@ -212,17 +210,17 @@ public abstract class HudMixin implements ExperienceHudRenderer {
             method = "extractHotbarAndDecorations",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"
+                    target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
             )
     )
     private void melancholic_hunger$wrapRenderBar(
-            ContextualBar bar, GuiGraphicsExtractor graphics, DeltaTracker renderTickCounter, Operation<Void> original
+            ContextualBar bar, GuiGraphicsExtractor graphics, Operation<Void> original
     ) {
         if (bar instanceof ExperienceBar) {
             melancholic_hunger$renderExperienceBar(bar, graphics);
             return;
         }
-        original.call(bar, graphics, renderTickCounter);
+        original.call(bar, graphics);
     }
 
     /**
@@ -324,13 +322,13 @@ public abstract class HudMixin implements ExperienceHudRenderer {
 
     @Unique
     private DrawHudContext melancholic_hunger$getDrawHudContext(GuiGraphicsExtractor graphics, Hud.ContextualInfo currentBarType) {
-        var drawRestoredHeartsHelper = new RestoredHeartsDrawHelper(this.getCameraPlayer(), this.random);
+        var drawRestoredHeartsHelper = new RestoredHeartsDrawHelper(this.getCameraPlayer(), this.healthExtractionRandom);
         boolean hasNonExperienceBar = currentBarType == Hud.ContextualInfo.JUMPABLE_VEHICLE || currentBarType == Hud.ContextualInfo.LOCATOR;
         int mountHealthHeartCount = this.getVehicleMaxHearts(this.getPlayerVehicleWithHealth());
         boolean hasMountHealth = mountHealthHeartCount > 0;
         int mountHealthRows = this.getVisibleVehicleHeartRows(mountHealthHeartCount);
         return new DrawHudContext(
-                this.minecraft, graphics.pose(), graphics.guiRenderState, graphics.mouseX, graphics.mouseY,
+                this.minecraft, graphics.guiRenderState, graphics.mouseX, graphics.mouseY,
                 drawRestoredHeartsHelper, hasNonExperienceBar ? 0 : melancholic_hunger$barAnimation.getCurrentPos() - 7,
                 melancholic_hunger$barAnimation, hasMountHealth, mountHealthRows
         );
@@ -338,7 +336,7 @@ public abstract class HudMixin implements ExperienceHudRenderer {
 
     @WrapMethod(method = "extractRenderState")
     private void melancholic_hunger$wrapRenderMainHud(
-            GuiGraphicsExtractor graphics, DeltaTracker tickCounter, Operation<Void> original
+            GuiGraphicsExtractor graphics, Operation<Void> original
     ) {
         Hud.ContextualInfo currentBarType = this.nextContextualInfoState();
 
@@ -354,7 +352,7 @@ public abstract class HudMixin implements ExperienceHudRenderer {
 
         // setting up fabric gui height in accordance with experience bar offset
         ModLoader.setHudOffset(drawHudContext.getHudExperienceOffset());
-        original.call(drawHudContext, tickCounter);
+        original.call(drawHudContext);
     }
 
     /**
@@ -414,11 +412,11 @@ public abstract class HudMixin implements ExperienceHudRenderer {
             method = "extractArmor",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
             )
     )
     private static void melancholic_hunger$moveArmorBar(
-            GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier texture, int x, int y, int width, int height,
+            GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier texture, int x, int y, int width, int height,
             Operation<Void> original
     ) {
         DrawHudContext drawHudContext = (DrawHudContext) graphics;
@@ -457,11 +455,11 @@ public abstract class HudMixin implements ExperienceHudRenderer {
             GuiGraphicsExtractor graphics, RestoredHeartsDrawHelper.RenderedHeart renderedHeart, int x, int y
     ) {
         if (renderedHeart.isAtlasTexture()) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, renderedHeart.texture(), x, y, 9, 9, renderedHeart.color().getRGB());
+            graphics.blitSprite(GuiPipeline.TEXTURED, renderedHeart.texture(), x, y, 9, 9, renderedHeart.color().getRGB());
             return;
         }
         graphics.innerBlit(
-                RenderPipelines.GUI_TEXTURED, renderedHeart.texture(), x, x + 9, y, y + 9, 0, 1, 0, 1, renderedHeart.color().getRGB()
+                GuiPipeline.TEXTURED, renderedHeart.texture(), x, x + 9, y, y + 9, 0, 1, 0, 1, renderedHeart.color().getRGB()
         );
     }
 
@@ -510,11 +508,11 @@ public abstract class HudMixin implements ExperienceHudRenderer {
             method = "extractAirBubbles",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
             )
     )
     private void melancholic_hunger$moveBubblesBar(
-            GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier texture, int x, int y, int width, int height,
+            GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier texture, int x, int y, int width, int height,
             Operation<Void> original
     ) {
         DrawHudContext drawHudContext = (DrawHudContext) graphics;

@@ -5,9 +5,8 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.contextualbar.LocatorBar;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,11 +25,11 @@ public class LocatorBarRendererMixin {
             method = "extractBackground",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
             )
     )
     private void melancholic_hunger$renderBar(
-            GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height,
+            GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height,
             Operation<Void> original
     ) {
         var drawHudContext = (DrawHudContext) graphics;
@@ -44,11 +43,11 @@ public class LocatorBarRendererMixin {
      */
     @WrapMethod(method = "extractRenderState")
     private void melancholic_hunger$renderAddons(
-            GuiGraphicsExtractor graphics, DeltaTracker tickCounter, Operation<Void> original
+            GuiGraphicsExtractor graphics, Operation<Void> original
     ) {
         drawHudContext = (DrawHudContext) graphics;
         if (drawHudContext.locatorBarWasRendered) {
-            original.call(graphics, tickCounter);
+            original.call(graphics);
         }
     }
 

@@ -63,8 +63,8 @@ public class ConfigNetworkHandler {
         registrar.playBidirectional(
                 ServerConfigData.PAYLOAD_TYPE,
                 ServerConfigData.PAYLOAD_STREAM_CODEC,
-                (data, _) -> handleS2CPacket(data),
-                (data, context) -> handleC2SPacket(data, (ServerPlayer) context.player())
+                (data, context) -> handleC2SPacket(data, (ServerPlayer) context.player()),
+                (data, _) -> handleS2CPacket(data)
         );
     }
 
